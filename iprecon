@@ -1,0 +1,68 @@
+#!/usr/bin/env bash
+
+set -euo pipefail
+
+command -v curl >/dev/null || { 
+	echo "[!] curl required ! <apt-install-curl>."
+	exit 1
+}
+
+command -v jq >/dev/null || {
+	echo "[!] jq required ! <apt-install-jq>."
+	exit 1
+}
+
+logo() {
+	printf "\e[31m  ___ ___   ___                 \e[0m\n";
+	printf "\e[31m |_ _| _ \ | _ \___ __ ___ _ _  \e[0m\n";
+	printf "\e[31m  | ||  _/ |   / -_) _/ _ \ ' \ \e[0m\n";
+	printf "\e[31m |___|_|   |_|_\___\__\___/_||_|\e[0m\n";
+	printf "\e[31m                                \e[0m\n";
+}
+
+map() {
+	local loc=$(curl -s ipinfo.io/"$1"/json)
+	local coordinates=$(echo "$loc" | jq -r '.loc')
+	
+	if [[ "$coordinates" == "null" ]]; then
+		exit 0
+	else
+			printf "\e[33m[*] Show The Location On Map ? <Y/n>\n\e[0m"
+			read -r -s choice
+			
+			if [[ "$choice" == "Y" || "$choice" == "y" ]]; then
+				open https://www.google.com/maps/place/"$coordinates"
+			else
+				exit 0
+			fi
+	fi
+}
+
+ipscan() {
+	local ip="$1"
+	
+	local scan=$(curl -s ipinfo.io/"$ip"/json)
+	local a_category=(ip city region country loc org postal timezone)
+	
+	if [[ -z "$scan" ]]; then
+		echo "[!] Error : Request Failed !"
+		exit 1
+	fi
+	
+	printf "========== Scan Result ==========\n"
+	for x in "${a_category[@]}"; do
+		local value=$(echo "$scan" | jq -r ".$x")
+		printf "\e[34m${x^}\e[0m : \e[1:m$value\e[0m\n"
+	done
+	printf "=================================\n"
+}
+
+if [[ "$1" =~ ^([0-9]{1,3}\.){3}[0-9]{1,3}$ ]]; then
+	clear
+	logo
+	ipscan "$1"
+	map "$1"
+else
+	echo "[!] You have to provide a real IP Address."
+	echo "[?] Use : ./script <***.***.***>"
+fi
